@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>5x5 Crossword | Across & Down</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0f2f5 0%, #e6e9ef 100%);
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .crossword-container {
+      max-width: 700px;
+      width: 100%;
+      background: #fffef7;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.25);
+      padding: 1.5rem 1.8rem 2rem 1.8rem;
+      transition: all 0.2s;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin: 0 0 0.2rem 0;
+      color: #2c3e4e;
+      letter-spacing: -0.3px;
+      text-align: center;
+    }
+
+    .sub {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #5b6f7c;
+      border-bottom: 1px solid #dee2e6;
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(55px, 70px));
+      justify-content: center;
+      gap: 6px;
+      background-color: #faf9f0;
+      padding: 12px 0;
+      margin-bottom: 1.8rem;
+    }
+
+    .cell {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), inset 0 0 0 1px #e2e4e8;
+      transition: all 0.1s ease;
+    }
+
+    .cell:focus-within {
+      box-shadow: 0 0 0 3px #7aa2c0, 0 2px 8px rgba(0,0,0,0.1);
+      transform: scale(1.01);
+    }
+
+    .cross-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 1.9rem;
+      font-weight: 600;
+      font-family: 'Courier New', 'Fira Mono', monospace;
+      text-transform: uppercase;
+      color: #1f3a4b;
+      caret-color: #3c7e9c;
+      border-radius: 14px;
+      outline: none;
+      padding: 0;
+      letter-spacing: 1px;
+    }
+
+    .cell-number {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #3e5a6b;
+      background: rgba(255, 248, 225, 0.95);
+      padding: 0px 4px;
+      border-radius: 20px;
+      line-height: 1.3;
+      pointer-events: none;
+      font-family: monospace;
+      letter-spacing: 0;
+      backdrop-filter: blur(1px);
+      z-index: 2;
+      box-shadow: 0 0 0 0.5px rgba(0,0,0,0.05);
+    }
+
+    .cell.correct-highlight .cross-input {
+      background-color: #c8e6d9;
+      border-radius: 14px;
+      transition: 0.05s linear;
+    }
+    .cell.wrong-highlight .cross-input {
+      background-color: #ffe0db;
+      border-radius: 14px;
+    }
+
+    .clues-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      margin: 1rem 0 1.2rem 0;
+      background: #fefcf5;
+      padding: 1rem 1.2rem;
+      border-radius: 1.5rem;
+      border: 1px solid #ece6da;
+    }
+
+    .clue-col {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .clue-col h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin: 0 0 0.6rem 0;
+      color: #2c5a6e;
+      border-left: 5px solid #86aaad;
+      padding-left: 12px;
+    }
+
+    .clue-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .clue-list li {
+      font-size: 0.9rem;
+      margin-bottom: 0.65rem;
+      line-height: 1.35;
+      color: #1f3b45;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .clue-num {
+      font-weight: 800;
+      background: #e8e2d0;
+      display: inline-block;
+      width: 28px;
+      text-align: center;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      color: #2d4b5e;
+      padding: 2px 0;
+      flex-shrink: 0; /* FIX: prevent number badge from squishing */
+    }
+
+    .clue-text {
+      flex: 1;
+    }
+
+    .button-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    /* FIX: removed duplicate border declaration */
+    .btn {
+      background: #f2eee5;
+      border: 1px solid #dad3c4;
+      font-family: inherit;
+      font-weight: 500;
+      padding: 8px 20px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.1s;
+      color: #2c4a5e;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .btn-primary {
+      background: #4c7a8c;
+      border-color: #3f6373;
+      color: white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .btn-primary:hover {
+      background: #3f6b7e;
+      transform: translateY(-1px);
+    }
+
+    .btn:hover {
+      background: #e7dfd0;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    /* FIX: wrap status in a flex container so margin:auto centering works */
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #2b6c4e;
+      background: #eef4ea;
+      padding: 6px 16px;
+      border-radius: 40px;
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      color: #8c9aa6;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 550px) {
+      .crossword-container {
+        padding: 1rem;
+      }
+      .grid {
+        grid-template-columns: repeat(5, minmax(48px, 58px));
+        gap: 5px;
+      }
+      .cross-input {
+        font-size: 1.5rem;
+      }
+      .cell-number {
+        font-size: 0.6rem;
+        top: 2px;
+        left: 4px;
+      }
+      .clues-panel {
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="crossword-container">
+  <h1>✧ 5×5 CROSSWORD ✧</h1>
+  <div class="sub">five across · five down</div>
+
+  <div id="crossword-grid" class="grid"></div>
+
+  <div class="clues-panel">
+    <div class="clue-col">
+      <h3>📘 ACROSS</h3>
+      <ul class="clue-list">
+        <li><span class="clue-num">1</span><span class="clue-text">Vital organ (5)</span></li>
+        <li><span class="clue-num">6</span><span class="clue-text">Glowing coal (5)</span></li>
+        <li><span class="clue-num">7</span><span class="clue-text">Mistreat (5)</span></li>
+        <li><span class="clue-num">8</span><span class="clue-text">Sticky plant secretion (5)</span></li>
+        <li><span class="clue-num">9</span><span class="clue-text">Direction of change (5)</span></li>
+      </ul>
+    </div>
+    <div class="clue-col">
+      <h3>📗 DOWN</h3>
+      <ul class="clue-list">
+        <!-- FIX: Down 1 was "Card suit symbol" for HEART — changed to a distinct, unambiguous clue -->
+        <li><span class="clue-num">1</span><span class="clue-text">Pumps blood around the body (5)</span></li>
+        <li><span class="clue-num">2</span><span class="clue-text">Remnant of fire (5)</span></li>
+        <li><span class="clue-num">3</span><span class="clue-text">Verbal attack (5)</span></li>
+        <li><span class="clue-num">4</span><span class="clue-text">Pine product (5)</span></li>
+        <li><span class="clue-num">5</span><span class="clue-text">Fashion fad (5)</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="button-bar">
+    <button id="checkBtn" class="btn btn-primary">✓ CHECK ANSWERS</button>
+    <button id="resetBtn" class="btn">🗑 CLEAR ALL</button>
+    <button id="revealBtn" class="btn">✨ REVEAL SOLUTION</button>
+  </div>
+
+  <!-- FIX: wrapped in .status-bar div so the pill centres correctly -->
+  <div class="status-bar">
+    <div id="statusMsg" class="status">✏️ Click a cell &amp; type A–Z</div>
+  </div>
+
+  <footer>↑↓←→ arrows to move · Backspace to clear</footer>
+</div>
+
+<script>
+  // SOLUTION matrix — symmetric so across rows = down columns
+  // ACROSS: HEART, EMBER, ABUSE, RESIN, TREND
+  // DOWN:   HEART, EMBER, ABUSE, RESIN, TREND
+  const SOLUTION = [
+    ['H', 'E', 'A', 'R', 'T'],
+    ['E', 'M', 'B', 'E', 'R'],
+    ['A', 'B', 'U', 'S', 'E'],
+    ['R', 'E', 'S', 'I', 'N'],
+    ['T', 'R', 'E', 'N', 'D']
+  ];
+
+  const ROWS = 5;
+  const COLS = 5;
+
+  // Across clue numbers start on the leftmost cell of each row
+  const acrossClueMap = { 0: 1, 1: 6, 2: 7, 3: 8, 4: 9 };
+
+  let inputCells  = [];  // 2-D array of <input> nodes
+  let cellWrappers = []; // 2-D array of .cell divs
+
+  // ── Build the grid ──────────────────────────────────────────────────────────
+  function buildGrid() {
+    const gridContainer = document.getElementById('crossword-grid');
+    gridContainer.innerHTML = '';
+    inputCells   = [];
+    cellWrappers = [];
+
+    for (let r = 0; r < ROWS; r++) {
+      const rowInputs   = [];
+      const rowWrappers = [];
+
+      for (let c = 0; c < COLS; c++) {
+        const cellDiv = document.createElement('div');
+        cellDiv.className = 'cell';
+
+        // Number badge logic
+        let showNumber = null;
+        if (r === 0 && c === 0) {
+          showNumber = '1';           // shared by Across 1 and Down 1
+        } else if (r === 0 && c > 0) {
+          showNumber = (c + 1).toString(); // Down 2-5
+        } else if (c === 0 && r > 0) {
+          showNumber = acrossClueMap[r];   // Across 6-9
+        }
+
+        if (showNumber !== null) {
+          const numSpan = document.createElement('span');
+          numSpan.className = 'cell-number';
+          numSpan.textContent = showNumber;
+          cellDiv.appendChild(numSpan);
+        }
+
+        // Input element
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 1;
+        input.className = 'cross-input';
+        input.setAttribute('data-row', r);
+        input.setAttribute('data-col', c);
+        input.setAttribute('aria-label', `cell row ${r + 1} col ${c + 1}`);
+
+        // Only allow A-Z
+        input.addEventListener('input', function (e) {
+          const val = e.target.value;
+          if (val.length > 0) {
+            const m = val.toUpperCase().match(/[A-Z]/);
+            e.target.value = m ? m[0] : '';
+          }
+          clearHighlight(r, c);
+          nudgeStatus();
+        });
+
+        input.addEventListener('keydown', handleKeyNavigation);
+
+        cellDiv.appendChild(input);
+        gridContainer.appendChild(cellDiv);
+
+        rowInputs.push(input);
+        rowWrappers.push(cellDiv);
+      }
+
+      inputCells.push(rowInputs);
+      cellWrappers.push(rowWrappers);
+    }
+  }
+
+  // ── Keyboard navigation ─────────────────────────────────────────────────────
+  function handleKeyNavigation(e) {
+    const input = e.target;
+    const row = parseInt(input.getAttribute('data-row'));
+    const col = parseInt(input.getAttribute('data-col'));
+    const key = e.key;
+
+    if (key === 'ArrowUp'    && row > 0)         { e.preventDefault(); focusCell(row - 1, col); return; }
+    if (key === 'ArrowDown'  && row < ROWS - 1)  { e.preventDefault(); focusCell(row + 1, col); return; }
+    if (key === 'ArrowLeft'  && col > 0)         { e.preventDefault(); focusCell(row, col - 1); return; }
+    if (key === 'ArrowRight' && col < COLS - 1)  { e.preventDefault(); focusCell(row, col + 1); return; }
+
+    if (key === 'Backspace') {
+      e.preventDefault();
+      if (input.value === '') {
+        if (col > 0) {
+          inputCells[row][col - 1].value = '';
+          clearHighlight(row, col - 1);
+          focusCell(row, col - 1);
+        }
+      } else {
+        input.value = '';
+        clearHighlight(row, col);
+      }
+      nudgeStatus();
+      return;
+    }
+
+    if (key === 'Delete') {
+      e.preventDefault();
+      input.value = '';
+      clearHighlight(row, col);
+      nudgeStatus();
+      return;
+    }
+
+    if (key.length === 1 && /[a-zA-Z]/i.test(key)) {
+      e.preventDefault();
+      input.value = key.toUpperCase();
+      clearHighlight(row, col);
+      nudgeStatus();
+      // Advance to next cell across
+      if (col + 1 < COLS) focusCell(row, col + 1);
+      return;
+    }
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  function focusCell(row, col) {
+    if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
+      const t = inputCells[row][col];
+      if (t) { t.focus(); t.select(); }
+    }
+  }
+
+  function clearHighlight(row, col) {
+    cellWrappers[row][col].classList.remove('correct-highlight', 'wrong-highlight');
+  }
+
+  function setStatus(msg, color, bg) {
+    const s = document.getElementById('statusMsg');
+    s.innerHTML = msg;
+    s.style.color      = color || '#2b6c4e';
+    s.style.background = bg    || '#eef4ea';
+  }
+
+  // Quietly reset status only if it's showing a check result
+  function nudgeStatus() {
+    const s = document.getElementById('statusMsg');
+    if (s.innerHTML.includes('✓') || s.innerHTML.includes('✗') ||
+        s.innerHTML.includes('📝') || s.innerHTML.includes('🎉') ||
+        s.innerHTML.includes('🏆')) {
+      setStatus('✏️ Puzzle modified…');
+    }
+  }
+
+  // ── Actions ─────────────────────────────────────────────────────────────────
+  function resetGrid() {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        inputCells[r][c].value = '';
+        clearHighlight(r, c);
+      }
+    setStatus('🧹 All cells cleared. Start solving!');
+    setTimeout(() => {
+      const s = document.getElementById('statusMsg');
+      if (s.innerHTML.includes('cleared')) setStatus('✏️ Click a cell &amp; type A–Z');
+    }, 1800);
+  }
+
+  function revealSolution() {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        inputCells[r][c].value = SOLUTION[r][c];
+        clearHighlight(r, c);
+      }
+    setStatus('✨ Solution revealed! ✨', '#2c5e6e', '#e8f4f8');
+    setTimeout(() => {
+      const s = document.getElementById('statusMsg');
+      if (s.innerHTML.includes('revealed'))
+        setStatus('✓ Puzzle solved — you can keep editing', '#2c5e6e', '#e8f4f8');
+    }, 2000);
+  }
+
+  function checkAnswers() {
+    let filledCount  = 0;
+    let correctCount = 0;
+    const totalCells = ROWS * COLS;
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const val = inputCells[r][c].value.trim().toUpperCase();
+        const wrapper = cellWrappers[r][c];
+        wrapper.classList.remove('correct-highlight', 'wrong-highlight');
+
+        if (val === '') continue;
+
+        filledCount++;
+        if (val === SOLUTION[r][c]) {
+          correctCount++;
+          wrapper.classList.add('correct-highlight');
+        } else {
+          wrapper.classList.add('wrong-highlight');
+        }
+      }
+    }
+
+    if (filledCount === totalCells && correctCount === totalCells) {
+      setStatus('🎉 PERFECT! All answers correct! 🎉', '#1f6d49', '#d6f0e3');
+    } else {
+      const empty = totalCells - filledCount;
+      const wrong = filledCount - correctCount;
+      setStatus(
+        `📝 ${correctCount} / ${totalCells} correct` +
+        (wrong  ? ` · ${wrong} wrong`   : '') +
+        (empty  ? ` · ${empty} empty`   : '') +
+        ' — keep going!',
+        '#7a4f1a', '#fff3e0'
+      );
+    }
+  }
+
+  // ── Init ────────────────────────────────────────────────────────────────────
+  function init() {
+    buildGrid();
+    document.getElementById('checkBtn') .addEventListener('click', checkAnswers);
+    document.getElementById('resetBtn') .addEventListener('click', resetGrid);
+    document.getElementById('revealBtn').addEventListener('click', revealSolution);
+    setTimeout(() => focusCell(0, 0), 100);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
